@@ -6,68 +6,498 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Chi tiêu" />
   <link rel="apple-touch-icon" href="icon.png" />
-  <title>Chi tiêu hôm nay</title>
+  <title>Sổ Thu Chi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f6f7f9; color: #111827; margin: 0; padding: 20px 16px 40px; }
-    .box { max-width: 480px; margin: 0 auto; }
-    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; padding: 20px; margin-bottom: 14px; }
-    .total { font-size: 34px; font-weight: 700; margin: 6px 0 10px; font-variant-numeric: tabular-nums; }
-    .row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f1f5f9; }
-    .row:last-child { border-bottom: none; }
-    .muted { color: #6b7280; font-size: 13px; }
-    button { background: #111827; color: #fff; border: none; border-radius: 12px; padding: 10px 14px; font-weight: 600; cursor: pointer; }
-    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    :root {
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --in: #059669;
+      --in-soft: #ecfdf5;
+      --out: #e11d48;
+      --out-soft: #fff1f2;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+      font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 0% 0%, #dbeafe 0%, transparent 45%),
+        radial-gradient(circle at 100% 0%, #fce7f3 0%, transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app { max-width: 500px; margin: 0 auto; }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .status-text {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .btn-sync {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s ease;
+    }
+    .btn-sync:active { transform: scale(0.96); }
+    .btn-sync.loading svg { animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Date picker bar */
+    .date-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 6px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+    .date-nav-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .date-nav-btn:disabled { opacity: 0.35; }
+    .date-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      text-align: center;
+      outline: none;
+    }
+    .date-today {
+      border: none;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Quick days strip */
+    .days-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+    .days-strip::-webkit-scrollbar { display: none; }
+    .day-chip {
+      flex-shrink: 0;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .day-chip.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    /* Hero summary card */
+    .hero-card {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: #fff;
+      border-radius: 24px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+    }
+    .hero-label { font-size: 12px; color: #94a3b8; font-weight: 500; }
+    .hero-net {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      margin: 4px 0 14px;
+      letter-spacing: -0.02em;
+    }
+    .hero-net.pos { color: #34d399; }
+    .hero-net.neg { color: #fb7185; }
+
+    .ratio-bar {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 14px;
+    }
+    .ratio-in { background: #10b981; height: 100%; transition: width 0.35s ease; }
+    .ratio-out { background: #f43f5e; height: 100%; transition: width 0.35s ease; }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .mini-stat {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .mini-stat-label { font-size: 11px; color: #cbd5e1; margin-bottom: 4px; }
+    .mini-stat-val {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .mini-stat-val.in { color: #34d399; }
+    .mini-stat-val.out { color: #fb7185; }
+
+    /* Filter tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 5px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      border-radius: 12px;
+      padding: 9px 6px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary-soft); color: var(--primary); }
+    .tab-btn.active.in { background: var(--in-soft); color: var(--in); }
+    .tab-btn.active.out { background: var(--out-soft); color: var(--out); }
+
+    /* Transactions list */
+    .list-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 6px 14px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    .tx-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .tx-row:last-child { border-bottom: none; }
+    .tx-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .tx-icon.in { background: var(--in-soft); color: var(--in); }
+    .tx-icon.out { background: var(--out-soft); color: var(--out); }
+    .tx-info { flex: 1; min-width: 0; }
+    .tx-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tx-time { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .tx-amt {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tx-amt.in { color: var(--in); }
+    .tx-amt.out { color: var(--out); }
+
+    .empty {
+      text-align: center;
+      padding: 32px 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .empty strong { display: block; color: var(--text); margin-bottom: 4px; font-size: 15px; }
   </style>
 </head>
 <body>
-  <div class="box">
-    <div class="top">
-      <h2 style="margin:0;font-size:20px;">Chi tiêu hôm nay</h2>
-      <button onclick="syncNow()">Đồng bộ Gmail</button>
+  <div class="app">
+    <div class="header">
+      <div class="title-wrap">
+        <h1>Sổ Thu Chi</h1>
+        <div class="status-text" id="status">Đang kiểm tra dữ liệu...</div>
+      </div>
+      <button class="btn-sync" id="syncBtn" onclick="loadData(selectedDate)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
+        </svg>
+        Đồng bộ
+      </button>
     </div>
-    <div class="card">
-      <div class="muted" id="status">Đang kiểm tra...</div>
-      <div class="total" id="total">0 đ</div>
-      <div class="muted" id="meta">0 giao dịch</div>
+
+    <div class="date-bar">
+      <button class="date-nav-btn" onclick="shiftDay(-1)" aria-label="Ngày trước">‹</button>
+      <input type="date" class="date-input" id="datePicker" onchange="onDatePick(this.value)" />
+      <button class="date-nav-btn" id="nextDayBtn" onclick="shiftDay(1)" aria-label="Ngày sau">›</button>
+      <button class="date-today" onclick="goToday()">Hôm nay</button>
     </div>
-    <div class="card" id="list"></div>
+
+    <div class="days-strip" id="daysStrip"></div>
+
+    <div class="hero-card">
+      <div class="hero-label" id="netLabel">Chênh lệch trong ngày</div>
+      <div class="hero-net" id="netTotal">0 đ</div>
+      <div class="ratio-bar">
+        <div class="ratio-in" id="barIn" style="width: 50%"></div>
+        <div class="ratio-out" id="barOut" style="width: 50%"></div>
+      </div>
+      <div class="split-grid">
+        <div class="mini-stat">
+          <div class="mini-stat-label">↓ Nhận vào</div>
+          <div class="mini-stat-val in" id="totalIn">+0 đ</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-label">↑ Chi ra</div>
+          <div class="mini-stat-val out" id="totalOut">-0 đ</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-all" onclick="setFilter('all')">Tất cả</button>
+      <button class="tab-btn out" id="tab-out" onclick="setFilter('out')">Chi ra</button>
+      <button class="tab-btn in" id="tab-in" onclick="setFilter('in')">Nhận vào</button>
+    </div>
+
+    <div class="list-card" id="list"></div>
   </div>
+
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwHeQVh2GzwQ-UguiuOsVla4oKKE0bx6mFK6keze99o_ocaYpOt0YYLBKu3NhEo-1H3-w/exec"; // <-- DÁN LINK /exec CỦA BẠN VÀO GIỮA HAI DẤU NGOẶC KÉP NÀY
-    const CACHE_KEY = "vcb_today_cache_v1";
+    const CACHE_PREFIX = "vcb_ledger_v2_";
 
-    const fmt = n => Number(n || 0).toLocaleString("vi-VN") + " đ";
+    const todayISO = () => {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    };
 
-    function render(data, label) {
-      document.getElementById("total").textContent = fmt(data.total);
-      document.getElementById("meta").textContent = `${data.count || 0} giao dịch · ${data.date || ""}`;
-      document.getElementById("status").textContent = label;
-      const items = data.items || [];
-      document.getElementById("list").innerHTML = items.length
-        ? items.map(i => `<div class="row"><div><div><b>${i.merchant}</b></div><div class="muted">${i.time || ""}</div></div><div><b>-${fmt(i.amount)}</b></div></div>`).join("")
-        : `<div class="muted">Chưa có giao dịch nào.</div>`;
+    const isoToVN = iso => {
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    };
+
+    const fmt = n => Math.abs(Number(n || 0)).toLocaleString("vi-VN") + " đ";
+
+    let selectedDate = todayISO();
+    let currentFilter = "all";
+    let currentItems = [];
+    let availableDates = [];
+
+    function normalizeType(item) {
+      if (item.type === "in" || item.type === "out") return item.type;
+      if (Number(item.amount) < 0) return "out";
+      const txt = String(item.merchant || item.note || "").toLowerCase();
+      if (txt.includes("nhận") || txt.includes("cộng") || txt.includes("hoàn tiền")) return "in";
+      return "out";
     }
 
-    async function syncNow() {
-      const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-      if (cached) render(cached, "Dữ liệu lưu tạm (đang đồng bộ...)");
+    function renderDaysStrip() {
+      const strip = document.getElementById("daysStrip");
+      const baseSet = new Set([todayISO(), selectedDate, ...availableDates]);
+      const sorted = Array.from(baseSet).sort((a, b) => b.localeCompare(a)).slice(0, 10);
+      strip.innerHTML = sorted.map(d => {
+        const label = d === todayISO() ? "Hôm nay" : d.slice(8, 10) + "/" + d.slice(5, 7);
+        return `<button class="day-chip ${d === selectedDate ? "active" : ""}" onclick="onDatePick('${d}')">${label}</button>`;
+      }).join("");
+    }
 
-      if (!API_URL) {
-        render(cached || { date: "Hôm nay", total: 0, count: 0, items: [] }, "Chưa gắn API_URL (chế độ cục bộ)");
+    function renderSummary() {
+      const sumIn = currentItems.filter(i => i._type === "in").reduce((s, i) => s + Math.abs(Number(i.amount || 0)), 0);
+      const sumOut = currentItems.filter(i => i._type === "out").reduce((s, i) => s + Math.abs(Number(i.amount || 0)), 0);
+      const net = sumIn - sumOut;
+
+      const netEl = document.getElementById("netTotal");
+      netEl.textContent = (net > 0 ? "+" : net < 0 ? "-" : "") + fmt(net);
+      netEl.className = "hero-net " + (net > 0 ? "pos" : net < 0 ? "neg" : "");
+
+      document.getElementById("netLabel").textContent = `Chênh lệch ngày ${isoToVN(selectedDate)}`;
+      document.getElementById("totalIn").textContent = "+" + fmt(sumIn);
+      document.getElementById("totalOut").textContent = "-" + fmt(sumOut);
+
+      const total = sumIn + sumOut;
+      document.getElementById("barIn").style.width = total ? `${(sumIn / total) * 100}%` : "50%";
+      document.getElementById("barOut").style.width = total ? `${(sumOut / total) * 100}%` : "50%";
+    }
+
+    function renderList() {
+      const listEl = document.getElementById("list");
+      const filtered = currentFilter === "all"
+        ? currentItems
+        : currentItems.filter(i => i._type === currentFilter);
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty"><strong>Chưa có giao dịch</strong>Không có khoản nào phù hợp ngày ${isoToVN(selectedDate)}.</div>`;
         return;
       }
 
+      listEl.innerHTML = filtered.map(i => {
+        const isIn = i._type === "in";
+        return `
+          <div class="tx-row">
+            <div class="tx-icon ${isIn ? "in" : "out"}">${isIn ? "↓" : "↑"}</div>
+            <div class="tx-info">
+              <div class="tx-name">${i.merchant || (isIn ? "Nhận tiền" : "Chi tiêu")}</div>
+              <div class="tx-time">${i.time || isoToVN(selectedDate)}</div>
+            </div>
+            <div class="tx-amt ${isIn ? "in" : "out"}">${isIn ? "+" : "-"}${fmt(i.amount)}</div>
+          </div>`;
+      }).join("");
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      ["all", "out", "in"].forEach(k => {
+        document.getElementById(`tab-${k}`).classList.toggle("active", k === f);
+      });
+      renderList();
+    }
+
+    function onDatePick(iso) {
+      if (!iso) return;
+      selectedDate = iso;
+      document.getElementById("datePicker").value = iso;
+      document.getElementById("nextDayBtn").disabled = iso >= todayISO();
+      renderDaysStrip();
+      loadData(iso);
+    }
+
+    function shiftDay(delta) {
+      const d = new Date(selectedDate + "T00:00:00");
+      d.setDate(d.getDate() + delta);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      if (iso > todayISO()) return;
+      onDatePick(iso);
+    }
+
+    function goToday() {
+      onDatePick(todayISO());
+    }
+
+    async function loadData(iso) {
+      const statusEl = document.getElementById("status");
+      const btn = document.getElementById("syncBtn");
+      const cacheKey = CACHE_PREFIX + iso;
+
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      if (cached) {
+        currentItems = (cached.items || []).map(i => ({ ...i, _type: normalizeType(i) }));
+        if (Array.isArray(cached.dates)) availableDates = cached.dates;
+        renderSummary();
+        renderList();
+        renderDaysStrip();
+      }
+
+      if (!API_URL) {
+        statusEl.textContent = "Chưa dán API_URL trong code";
+        return;
+      }
+
+      btn.classList.add("loading");
+      statusEl.textContent = `Đang tải ngày ${isoToVN(iso)}...`;
+
       try {
-        const res = await fetch(`${API_URL}?t=${Date.now()}`);
+        const res = await fetch(`${API_URL}?date=${iso}&t=${Date.now()}`);
         const data = await res.json();
-        localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-        render(data, "Đã tự động cập nhật từ Gmail");
+        const items = (data.items || []).map(i => ({ ...i, _type: normalizeType(i) }));
+        currentItems = items;
+        if (Array.isArray(data.dates)) availableDates = data.dates;
+
+        localStorage.setItem(cacheKey, JSON.stringify({ items: data.items || [], dates: availableDates }));
+        renderSummary();
+        renderList();
+        renderDaysStrip();
+        statusEl.textContent = `Đã đồng bộ · ${items.length} giao dịch`;
       } catch (e) {
-        render(cached || { date: "Hôm nay", total: 0, count: 0, items: [] }, "Lỗi kết nối API (dùng bản lưu tạm)");
+        statusEl.textContent = cached ? "Dùng bản lưu tạm (lỗi mạng)" : "Lỗi kết nối API";
+      } finally {
+        btn.classList.remove("loading");
       }
     }
 
-    syncNow();
+    document.getElementById("datePicker").value = selectedDate;
+    document.getElementById("nextDayBtn").disabled = true;
+    renderDaysStrip();
+    loadData(selectedDate);
   </script>
 </body>
 </html>
